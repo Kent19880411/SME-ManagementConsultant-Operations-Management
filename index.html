@@ -4,7 +4,7 @@
 <body><h1>運営管理ドリル</h1><form id="f"><label for="p">合言葉</label><input id="p" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required><button id="b">開く</button></form>
 <p id="m" role="status">この端末で最初に開くときだけ入力します。</p>
 <script>
-const SALT='p0aYSH/marhp2XymT5lH9A==',ITER=600000,DATA='data-2bd58b7718b0.bin',$=i=>document.getElementById(i),say=t=>{$('m').textContent=t};
+const SALT='p0aYSH/marhp2XymT5lH9A==',ITER=600000,DATA='data-ca33805f7d7e.bin',$=i=>document.getElementById(i),say=t=>{$('m').textContent=t};
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const derive=async text=>{
   const pw=new TextEncoder().encode(text.normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[^a-z0-9\u30a1-\u30fa]/g,''));
