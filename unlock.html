@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>運営管理ドリル</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
+<style>:root{color-scheme:light dark}body{font:500 17px/1.75 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;background:light-dark(#fff,#120d0b);color:light-dark(#111,#f6efec);max-width:480px;margin:auto;padding:32px 20px}h1{font-size:32px;font-weight:900;line-height:1.15}input,button{box-sizing:border-box;width:100%;min-height:52px;font:inherit;border-radius:6px;padding:8px 12px;border:2px solid #8b8480}input{letter-spacing:.06em}button{margin-top:12px;border:0;background:#d93608;color:#fff;font-weight:700}button:disabled{opacity:.6}</style></head>
+<body><h1>運営管理ドリル</h1><form id="f"><label for="p">合言葉</label><input id="p" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required><button id="b">開く</button></form>
+<p id="m" role="status">この端末で最初に開くときだけ入力します。</p>
+<script>
+const SALT='p0aYSH/marhp2XymT5lH9A==',ITER=600000,DATA='data-f7400deadeac.bin',$=i=>document.getElementById(i),say=t=>{$('m').textContent=t};
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const derive=async text=>{
+  const pw=new TextEncoder().encode(text.normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[^a-z0-9\u30a1-\u30fa]/g,''));
+  const raw=await crypto.subtle.importKey('raw',pw,'PBKDF2',false,['deriveBits']);
+  const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes(SALT),iterations:ITER},raw,512);
+  // 端末には、取り出せない形の鍵だけを残す。合言葉そのものは保存しない
+  return{aes:await crypto.subtle.importKey('raw',b.slice(0,32),'AES-CBC',false,['decrypt']),mac:await crypto.subtle.importKey('raw',b.slice(32),{name:'HMAC',hash:'SHA-256'},false,['verify'])};
+};
+const keep=k=>new Promise((ok,ng)=>{const o=indexedDB.open('unkan',1);o.onupgradeneeded=()=>o.result.createObjectStore('k');o.onerror=()=>ng(o.error);o.onsuccess=()=>{const t=o.result.transaction('k','readwrite');t.objectStore('k').put(k,'key');t.oncomplete=()=>{o.result.close();ok()};t.onerror=()=>ng(t.error)}});
+const active=async()=>{
+  const reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});await reg.update().catch(()=>{});
+  const w=reg.installing||reg.waiting;
+  if(w)await new Promise((ok,ng)=>{const go=()=>{if(w.state==='installed')w.postMessage('skip');if(w.state==='activated')ok();if(w.state==='redundant')ng(new Error('install'))};w.addEventListener('statechange',go);go()});
+  return reg.active;
+};
+const fill=w=>new Promise((ok,ng)=>{const c=new MessageChannel();c.port1.onmessage=e=>e.data==='ok'?ok():ng(new Error('fill'));w.postMessage('fill',[c.port2])});
+$('f').onsubmit=async e=>{
+  e.preventDefault();$('b').disabled=true;say('確かめています…');
+  try{
+    if(!window.isSecureContext||!('serviceWorker'in navigator))throw new Error('browser');
+    const r=await fetch(DATA,{cache:'no-store'});if(!r.ok)throw new Error('net');
+    const d=new Uint8Array(await r.arrayBuffer()),k=await derive($('p').value);
+    if(!await crypto.subtle.verify('HMAC',k.mac,d.subarray(0,32),d.subarray(32))){say('合言葉が違います。');$('b').disabled=false;return}
+    say('端末に保存しています…');await keep(k);await fill(await active());location.replace('./');
+  }catch(x){say(x.message==='browser'?'このブラウザでは使えません。Chromeの通常のタブで開いてください。':'読み込めませんでした。電波を確かめて、もう一度押してください。');$('b').disabled=false}
+};
+</script></body></html>
