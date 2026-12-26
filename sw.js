@@ -1,5 +1,5 @@
 // 暗号化した1ファイルを、端末に残した鍵で開いて保存する。途中で失敗したら新しい版は入れず、今の版を使い続ける
-const NAME = 'unkan-ca33805f7d7e', FONT = 'unkan-font', DATA = 'data-ca33805f7d7e.bin';
+const NAME = 'unkan-8edf126264bf', FONT = 'unkan-font', DATA = 'data-8edf126264bf.bin';
 const key = () => new Promise((ok, ng) => {
   const o = indexedDB.open('unkan', 1); o.onupgradeneeded = () => o.result.createObjectStore('k'); o.onerror = () => ng(o.error);
   o.onsuccess = () => { const r = o.result.transaction('k').objectStore('k').get('key'); r.onsuccess = () => { o.result.close(); r.result ? ok(r.result) : ng(new Error('no key')); }; r.onerror = () => ng(r.error); };
